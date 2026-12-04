@@ -8,7 +8,8 @@ import logging
 import sys
 from pathlib import Path
 
-from brasswork.config import REJECTED_COLUMNS
+from brasswork.config import REJECTED_COLUMNS, SUPERSEDED_COLUMNS
+from brasswork.dedup import remove_superseded
 from brasswork.load import load_applications
 from brasswork.write import write_csv
 
@@ -42,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     applications, rejections = load_applications(applications_path)
     write_csv(args.output / "rejected.csv", REJECTED_COLUMNS, rejections)
 
+    current, superseded = remove_superseded(applications)
+    write_csv(args.output / "superseded.csv", SUPERSEDED_COLUMNS, superseded)
+
     lines_read = len(applications) + len(rejections)
-    print(f"{lines_read} lines read · {len(rejections)} rejected · {len(applications)} valid")
+    print(f"{lines_read} lines read · {len(rejections)} rejected · "
+          f"{len(superseded)} superseded · {len(current)} current")
     return 0
