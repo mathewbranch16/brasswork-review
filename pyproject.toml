@@ -1,0 +1,4 @@
+# Settings for pytest, so plain "pytest" works from the project folder.
+[tool.pytest.ini_options]
+pythonpath = ["."]      # lets tests import the brasswork package
+testpaths = ["tests"]

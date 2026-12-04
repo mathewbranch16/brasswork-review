@@ -4,7 +4,13 @@ Input:  --input <data folder>, --output <output folder>, optional --offline
 Output: files in the output folder, a one-line summary printed at the end, and an exit code
 """
 import argparse
+import logging
+import sys
 from pathlib import Path
+
+from brasswork.config import REJECTED_COLUMNS
+from brasswork.load import load_applications
+from brasswork.write import write_csv
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -23,9 +29,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the pipeline and return an exit code (0 means success).
+    """Run the pipeline and return an exit code (0 means success, 1 means it could not start)."""
+    args = parse_args(argv)
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
-    The steps (load, dedup, rules, drafts) are added feature by feature.
-    """
-    parse_args(argv)
+    applications_path = args.input / "applications.jsonl"
+    if not applications_path.is_file():
+        print(f"error: {applications_path} not found", file=sys.stderr)
+        return 1
+    args.output.mkdir(parents=True, exist_ok=True)
+
+    applications, rejections = load_applications(applications_path)
+    write_csv(args.output / "rejected.csv", REJECTED_COLUMNS, rejections)
+
+    lines_read = len(applications) + len(rejections)
+    print(f"{lines_read} lines read · {len(rejections)} rejected · {len(applications)} valid")
     return 0
