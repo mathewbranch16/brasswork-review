@@ -1,0 +1,22 @@
+{"application_id": "APP-T001", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+   
+{"application_id": "APP-T003", "applicant": {"name": "Cut Off"
+{not json at all
+["APP-T005", "a list"]
+{"application_id": "APP-T006", "applicant": {"name": "��"}}
+{"applicant": {"name": "No Id", "email": "a@b.c"}, "requested_areas": ["WOOD"]}
+{"application_id": 123, "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T009", "applicant": {"name": "   ", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T010", "applicant": {"name": "Asha Rao", "email": "", "phone": null, "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T011", "applicant": "Just A String", "requested_areas": ["WOOD"]}
+{"application_id": "APP-T012", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": []}
+{"application_id": "APP-T013", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": "WOOD"}
+{"application_id": "APP-T014", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD", 5]}
+{"application_id": "APP-T001", "applicant": {"name": "Someone Else", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T016", "applicant": {"name": ""}}
+{"application_id": "APP-T017", "applicant": {"name": "Δήμητρα Παπαδοπούλου", "email": "δήμητρα@example.gr", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T018", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "2010-02-30"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T019", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "+91 70000 00000", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+{"application_id": "APP-T003", "applicant": {"name": "Cut Off", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
+null
+{"application_id": "APP-T022", "applicant": {"name": "Asha Rao", "email": "asha@example.com", "phone": "", "date_of_birth": "1990-01-01"}, "requested_areas": ["WOOD"]}
