@@ -1,0 +1,6 @@
+# Exact versions, so a clean machine installs what was tested.
+openai==3.63.0          # talks to any OpenAI-compatible endpoint
+Flask==3.1.3            # the review web app
+python-dotenv==1.2.4    # loads .env into environment variables
+tzdata==2026.6          # time zone data for zoneinfo (needed on Windows)
+pytest==9.2.0           # tests
