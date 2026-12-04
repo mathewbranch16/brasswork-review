@@ -1,0 +1,16 @@
+# Secrets: the API key lives only in .env, never in git
+.env
+
+# Python virtual environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# The review app's SQLite database (created at run time)
+*.db
+
+# macOS folder metadata
+.DS_Store
+
+# Private planning notes (kept on this machine, not published)
+planning/
