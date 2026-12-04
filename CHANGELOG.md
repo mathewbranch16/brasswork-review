@@ -5,5 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 ### Added
+- Repeat applicants: same normalised name and date of birth; the latest `submitted_at` wins and earlier ones go to `superseded.csv`.
 - Reading and validating `applications.jsonl`: unusable lines go to `rejected.csv` with every reason (`python -m brasswork --input data --output output --offline`).
 - Project scaffold: package layout, pinned requirements, `.env.example`, CMT's data files in `data/`, smoke tests, PR template.
