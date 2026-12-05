@@ -1,4 +1,4 @@
-"""The rule checks (area_open, age, induction) as pure functions, and the runner that builds rule_checks.csv rows.
+"""The rule checks (area_open, age, induction, availability) as pure functions, and the runner that builds rule_checks.csv rows.
 
 Input:  current applications, and the AreasFile read from areas.json (as_of date, areas and their rules)
 Output: rows with the rule_checks.csv columns: application_id, area_id, check, result, detail
@@ -9,7 +9,9 @@ no date.today(): "today" is always areas.json's as_of. The model is never involv
 """
 from datetime import date, timedelta
 
+from brasswork.config import MIN_OVERLAP_MINUTES
 from brasswork.load import Application, AreasFile, has_text, parse_date
+from brasswork.timewindows import best_overlap, format_span, get_zone, week_monday, window_span
 
 PASS, FAIL, UNCLEAR = "pass", "fail", "unclear"
 
@@ -127,6 +129,53 @@ def check_induction(inductions: object, required: object, as_of: date) -> tuple[
     return FAIL, f"{required} completed {latest} expired on {anniversary}"
 
 
+def read_slot(slot: object) -> dict:
+    """Turn an areas.json slot ["Tue", "18:00", "21:00"] into the window shape {"day", "from", "to"}."""
+    if isinstance(slot, list) and len(slot) == 3:
+        return {"day": slot[0], "from": slot[1], "to": slot[2]}
+    return {}  # window_span will call this unreadable
+
+
+def check_availability(availability: object, area: dict, slot_timezone: str, as_of: date) -> tuple[str, str]:
+    """Pass if any applicant window overlaps any open slot by at least MIN_OVERLAP_MINUTES (inclusive).
+
+    Everything is first moved onto one weekly clock in the slot time zone (see timewindows.py).
+    One unreadable window doesn't hide a good one: a pass wins, otherwise unreadable data gives unclear.
+    """
+    if not isinstance(availability, dict):
+        return UNCLEAR, "no availability given"
+    windows = availability.get("windows")
+    if not isinstance(windows, list) or not windows:
+        notes = availability.get("notes")
+        return UNCLEAR, f"no windows given; notes: {notes!r}" if has_text(notes) else "no windows given"
+    try:
+        zone = get_zone(availability.get("timezone"))
+        slot_zone = get_zone(slot_timezone)
+    except ValueError as error:
+        return UNCLEAR, str(error)
+
+    monday = week_monday(as_of)
+    window_spans, slot_spans, problems = [], [], []
+    for window in windows:
+        try:
+            window_spans.append(window_span(window, zone, slot_zone, monday))
+        except ValueError as error:
+            problems.append(str(error))
+    for slot in area.get("open_slots") or []:
+        try:
+            slot_spans.append(window_span(read_slot(slot), slot_zone, slot_zone, monday))
+        except ValueError as error:
+            problems.append(f"area slot: {error}")
+
+    best = max((best_overlap(window, slot) for window in window_spans for slot in slot_spans), default=0)
+    shown = ", ".join(format_span(span) for span in window_spans)  # the windows on the slot clock
+    if best >= MIN_OVERLAP_MINUTES:  # >= : exactly 60 minutes passes
+        return PASS, f"overlap {best} min; windows in {slot_timezone}: {shown}"
+    if problems:
+        return UNCLEAR, "; ".join(problems)
+    return FAIL, f"best overlap {best} min, needs {MIN_OVERLAP_MINUTES}; windows in {slot_timezone}: {shown}"
+
+
 def check_area(data: dict, area_id: str, areas_file: AreasFile) -> list[tuple[str, str, str]]:
     """All checks for one requested area, as (check, result, detail).
 
@@ -141,6 +190,8 @@ def check_area(data: dict, area_id: str, areas_file: AreasFile) -> list[tuple[st
     as_of = areas_file.as_of
     results.append(("age", *check_age(data["applicant"], data.get("guardian"), area, as_of)))
     results.append(("induction", *check_induction(data.get("inductions"), area.get("induction"), as_of)))
+    results.append(("availability", *check_availability(
+        data.get("availability"), area, areas_file.slot_timezone, as_of)))
     return results
 
 
