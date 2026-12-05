@@ -4,6 +4,7 @@ Input:  a file path, and the rows or objects to write
 Output: files on disk
 """
 import csv
+import json
 from pathlib import Path
 
 
@@ -17,3 +18,10 @@ def write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
         writer = csv.DictWriter(file, fieldnames=columns)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def write_jsonl(path: Path, objects: list[dict]) -> None:
+    """Write one JSON object per line. ensure_ascii=False keeps non-English text readable."""
+    with path.open("w", encoding="utf-8", newline="\n") as file:
+        for item in objects:
+            file.write(json.dumps(item, ensure_ascii=False) + "\n")
