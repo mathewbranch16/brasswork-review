@@ -4,13 +4,15 @@ Input:  --input <data folder>, --output <output folder>, optional --offline
 Output: files in the output folder, a one-line summary printed at the end, and an exit code
 """
 import argparse
+import json
 import logging
 import sys
 from pathlib import Path
 
-from brasswork.config import REJECTED_COLUMNS, SUPERSEDED_COLUMNS
+from brasswork.config import REJECTED_COLUMNS, RULE_CHECK_COLUMNS, SUPERSEDED_COLUMNS
 from brasswork.dedup import remove_superseded
-from brasswork.load import load_applications
+from brasswork.load import load_applications, load_areas
+from brasswork.rules import run_rule_checks
 from brasswork.write import write_csv
 
 
@@ -35,8 +37,15 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
 
     applications_path = args.input / "applications.jsonl"
-    if not applications_path.is_file():
-        print(f"error: {applications_path} not found", file=sys.stderr)
+    areas_path = args.input / "areas.json"
+    for path in (applications_path, areas_path):
+        if not path.is_file():
+            print(f"error: {path} not found", file=sys.stderr)
+            return 1
+    try:
+        areas_file = load_areas(areas_path)
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as error:  # can't check rules without it
+        print(f"error: could not read {areas_path}: {error}", file=sys.stderr)
         return 1
     args.output.mkdir(parents=True, exist_ok=True)
 
@@ -46,7 +55,10 @@ def main(argv: list[str] | None = None) -> int:
     current, superseded = remove_superseded(applications)
     write_csv(args.output / "superseded.csv", SUPERSEDED_COLUMNS, superseded)
 
+    rule_rows = run_rule_checks(current, areas_file)
+    write_csv(args.output / "rule_checks.csv", RULE_CHECK_COLUMNS, rule_rows)
+
     lines_read = len(applications) + len(rejections)
     print(f"{lines_read} lines read · {len(rejections)} rejected · "
-          f"{len(superseded)} superseded · {len(current)} current")
+          f"{len(superseded)} superseded · {len(current)} current · {len(rule_rows)} rule checks")
     return 0

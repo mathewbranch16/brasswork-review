@@ -4,13 +4,12 @@ Input:  tests/fixtures/nasty.jsonl (our own bad lines) and data/applications.jso
 Output: pytest results
 """
 import csv
-import shutil
 from pathlib import Path
 
 import pytest
 
 from brasswork.cli import main
-from brasswork.load import find_missing_fields, load_applications, parse_line, recover_application_id
+from brasswork.load import find_missing_fields, load_applications, load_areas, parse_line, recover_application_id
 
 ROOT = Path(__file__).resolve().parent.parent
 NASTY = ROOT / "tests" / "fixtures" / "nasty.jsonl"
@@ -161,10 +160,7 @@ def test_golden_cmt_file_has_exactly_four_rejections() -> None:
 
 # ---------- end to end through the command line ----------
 
-def test_cli_writes_rejected_csv_in_utf8(tmp_path: Path) -> None:
-    input_folder = tmp_path / "input"
-    input_folder.mkdir()
-    shutil.copy(NASTY, input_folder / "applications.jsonl")
+def test_cli_writes_rejected_csv_in_utf8(tmp_path: Path, input_folder: Path) -> None:
     output_folder = tmp_path / "output"  # does not exist yet: the CLI creates it
 
     exit_code = main(["--input", str(input_folder), "--output", str(output_folder), "--offline"])
@@ -179,3 +175,31 @@ def test_cli_writes_rejected_csv_in_utf8(tmp_path: Path) -> None:
 def test_cli_returns_1_when_the_input_file_is_missing(tmp_path: Path) -> None:
     exit_code = main(["--input", str(tmp_path), "--output", str(tmp_path / "out"), "--offline"])
     assert exit_code == 1
+
+
+def test_cli_returns_1_when_areas_json_is_missing(tmp_path: Path, input_folder: Path) -> None:
+    (input_folder / "areas.json").unlink()
+    exit_code = main(["--input", str(input_folder), "--output", str(tmp_path / "out"), "--offline"])
+    assert exit_code == 1
+
+
+def test_cli_returns_1_when_areas_json_is_broken(tmp_path: Path, input_folder: Path) -> None:
+    (input_folder / "areas.json").write_text('{"as_of": "not a date", "areas": []}', encoding="utf-8")
+    exit_code = main(["--input", str(input_folder), "--output", str(tmp_path / "out"), "--offline"])
+    assert exit_code == 1
+
+
+# ---------- load_areas ----------
+
+def test_load_areas_reads_the_reference_values_from_the_file() -> None:
+    areas_file = load_areas(ROOT / "data" / "areas.json")
+    assert str(areas_file.as_of) == "2026-12-01"
+    assert areas_file.slot_timezone == "Asia/Kolkata"
+    assert list(areas_file.areas) == ["WOOD", "ELEC", "PRINT3D", "LASER", "TEXT", "METAL"]
+
+
+def test_load_areas_refuses_a_file_without_a_readable_as_of(tmp_path: Path) -> None:
+    path = tmp_path / "areas.json"
+    path.write_text('{"as_of": "1 Dec", "slot_timezone": "Asia/Kolkata", "areas": []}', encoding="utf-8")
+    with pytest.raises(ValueError, match="as_of"):
+        load_areas(path)
