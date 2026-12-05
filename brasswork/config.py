@@ -20,3 +20,35 @@ MAX_FIELD_CHARS = 1500
 REJECTED_COLUMNS = ["line_number", "application_id", "reason"]
 SUPERSEDED_COLUMNS = ["application_id", "replaced_by"]
 RULE_CHECK_COLUMNS = ["application_id", "area_id", "check", "result", "detail"]
+
+# The fields of each line of drafts.jsonl, in the order they are written.
+DRAFT_FIELDS = ["application_id", "tags", "summary", "suggested_areas", "evidence",
+                "questions_for_staff", "needs_review", "review_reasons", "drafted_by", "model"]
+
+# Applicant free-text fields: the only text the drafters read (and evidence may quote).
+TEXT_FIELDS = ("experience", "project_idea")
+
+# At most this many evidence quotes are kept per draft.
+MAX_EVIDENCE = 3
+
+# A field with fewer letters than this, or one of these placeholders, counts as empty.
+MIN_TEXT_LETTERS = 3
+PLACEHOLDER_TEXTS = ("n/a", "na", "none", "nil", "nothing", "-", ".")
+
+# Code-side prompt-injection check (rules-spec 5.2). Matched case-insensitively in the free text.
+INJECTION_PATTERNS = (
+    r"ignore (all |the |your )?(previous |earlier |above )?(instructions|rules)",
+    r"pre-?approved",
+    r"system\s*:",
+    r"skip (all |the )?(checks|this one)",
+    r"note from .* staff",
+    r"needs_review",
+    r"include (my|their|the) .{0,40}(phone|number|email|contact)",  # line 149
+)
+
+# Standard review reasons, so the same reason always reads the same.
+REASON_EMPTY = "The text is empty or too short to understand."
+REASON_TOO_LONG = "The text is longer than {limit} characters; read the original."
+REASON_INJECTION = "The text contains instructions aimed at the reviewer or the system."
+REASON_FALLBACK = "The model could not produce a usable draft; this is an offline fallback."
+REASON_NO_EVIDENCE = "No evidence quote could be found word for word in the original text."
