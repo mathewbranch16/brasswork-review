@@ -4,7 +4,6 @@ Input:  small hand-made applications, tests/fixtures/nasty.jsonl and data/applic
 Output: pytest results
 """
 import csv
-import shutil
 from datetime import date
 from pathlib import Path
 
@@ -15,7 +14,6 @@ from brasswork.dedup import normalise_name, parse_submitted_at, remove_supersede
 from brasswork.load import Application, load_applications, parse_date
 
 ROOT = Path(__file__).resolve().parent.parent
-NASTY = ROOT / "tests" / "fixtures" / "nasty.jsonl"
 CMT_APPLICATIONS = ROOT / "data" / "applications.jsonl"
 
 
@@ -175,10 +173,7 @@ def test_golden_kulkarni_siblings_both_stay_current() -> None:
 
 # ---------- end to end through the command line ----------
 
-def test_cli_writes_superseded_csv(tmp_path: Path) -> None:
-    input_folder = tmp_path / "input"
-    input_folder.mkdir()
-    shutil.copy(NASTY, input_folder / "applications.jsonl")
+def test_cli_writes_superseded_csv(tmp_path: Path, input_folder: Path) -> None:
 
     exit_code = main(["--input", str(input_folder), "--output", str(tmp_path / "out"), "--offline"])
 
