@@ -13,12 +13,16 @@ import json
 import logging
 import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 # Finds the id in text that is not valid JSON, so staff can see which application it was.
 APPLICATION_ID_PATTERN = re.compile(r'"application_id"\s*:\s*"([^"]+)"')
+
+# Exactly YYYY-MM-DD. date.fromisoformat alone would also accept forms like "20100101".
+DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 @dataclass
@@ -36,6 +40,20 @@ def has_text(value: object) -> bool:
     (True, False, False, False)
     """
     return isinstance(value, str) and value.strip() != ""
+
+
+def parse_date(value: object) -> date | None:
+    """Read a YYYY-MM-DD string as a date, or return None if it is missing or not a real date.
+
+    >>> parse_date("2010-02-28"), parse_date("2010-02-30"), parse_date(None)
+    (datetime.date(2010, 2, 28), None, None)
+    """
+    if not isinstance(value, str) or not DATE_PATTERN.match(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:  # the right shape but an impossible day, e.g. 30 February
+        return None
 
 
 def recover_application_id(text: str) -> str:

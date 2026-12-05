@@ -9,14 +9,10 @@ Same person = same normalised name AND same date of birth. Not email: the Kulkar
 siblings (lines 58 and 135) share one family email but are two different children.
 It is better to miss a duplicate (staff see it twice) than to hide a real applicant.
 """
-import re
 import unicodedata
 from datetime import date, datetime
 
-from brasswork.load import Application
-
-# Exactly YYYY-MM-DD. date.fromisoformat alone would also accept forms like "20100101".
-DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+from brasswork.load import Application, parse_date
 
 
 def normalise_name(name: str) -> str:
@@ -32,20 +28,6 @@ def normalise_name(name: str) -> str:
     text = unicodedata.normalize("NFKC", name)
     text = "".join(char for char in text if unicodedata.category(char) != "Cf")
     return " ".join(text.casefold().split())  # split() with no argument splits on any whitespace
-
-
-def parse_date(value: object) -> date | None:
-    """Read a YYYY-MM-DD string as a date, or return None if it is missing or not a real date.
-
-    >>> parse_date("2010-02-28"), parse_date("2010-02-30"), parse_date(None)
-    (datetime.date(2010, 2, 28), None, None)
-    """
-    if not isinstance(value, str) or not DATE_PATTERN.match(value):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:  # the right shape but an impossible day, e.g. 30 February
-        return None
 
 
 def parse_submitted_at(value: object) -> datetime | None:

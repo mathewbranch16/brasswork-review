@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from brasswork.cli import main
-from brasswork.dedup import normalise_name, parse_date, parse_submitted_at, remove_superseded
-from brasswork.load import Application, load_applications
+from brasswork.dedup import normalise_name, parse_submitted_at, remove_superseded
+from brasswork.load import Application, load_applications, parse_date
 
 ROOT = Path(__file__).resolve().parent.parent
 NASTY = ROOT / "tests" / "fixtures" / "nasty.jsonl"
