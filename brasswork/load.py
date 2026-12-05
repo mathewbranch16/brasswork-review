@@ -144,3 +144,31 @@ def load_applications(path: Path) -> tuple[list[Application], list[dict]]:
                 first_line_by_id[application_id] = line_number
 
     return applications, rejections
+
+
+@dataclass
+class AreasFile:
+    """What areas.json holds: the reference date, the slot time zone and each area's rules."""
+
+    as_of: date            # "today" for ages and inductions; never use date.today()
+    slot_timezone: str     # the time zone the open_slots are written in
+    areas: dict[str, dict]  # area_id -> that area's object from the file, in file order
+
+
+def load_areas(path: Path) -> AreasFile:
+    """Read areas.json. Unlike an application line, a broken areas file stops the run.
+
+    Raises ValueError with a readable message if a needed value is missing or unreadable.
+    """
+    data = json.loads(path.read_text(encoding="utf-8"))
+    as_of = parse_date(data.get("as_of"))
+    if as_of is None:
+        raise ValueError(f"{path}: as_of is missing or not a YYYY-MM-DD date")
+    if not has_text(data.get("slot_timezone")):
+        raise ValueError(f"{path}: slot_timezone is missing")
+    if not isinstance(data.get("areas"), list):
+        raise ValueError(f"{path}: areas is missing or not a list")
+
+    areas = {area["area_id"]: area for area in data["areas"]
+             if isinstance(area, dict) and has_text(area.get("area_id"))}
+    return AreasFile(as_of=as_of, slot_timezone=data["slot_timezone"], areas=areas)
