@@ -35,7 +35,18 @@ pip install -r requirements.txt
 ```bash
 python -m brasswork --input data --output output --offline
 ```
-_TODO: output files, model mode and the three environment variables._
+It prints a one-line summary, e.g.
+`210 lines read · 4 rejected · 1 superseded · 205 current · 962 rule checks · 205 drafts`,
+and writes four files to the output folder:
+
+| File | What it holds |
+|---|---|
+| `rejected.csv` | Lines that could not be used, with every reason (`line_number` counts from 1) |
+| `superseded.csv` | Earlier submissions replaced by the same person's latest one |
+| `rule_checks.csv` | `area_open`, `age`, `induction`, `availability` for every requested area: `pass`, `fail` or `unclear` |
+| `drafts.jsonl` | One draft note per current application, for a person to read |
+
+`--offline` makes no network calls and needs no key. _TODO: model mode and the three environment variables._
 
 ## Run the tests
 ```bash
