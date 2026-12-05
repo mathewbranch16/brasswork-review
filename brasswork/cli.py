@@ -11,9 +11,10 @@ from pathlib import Path
 
 from brasswork.config import REJECTED_COLUMNS, RULE_CHECK_COLUMNS, SUPERSEDED_COLUMNS
 from brasswork.dedup import remove_superseded
+from brasswork.draft_offline import draft_applications
 from brasswork.load import load_applications, load_areas
 from brasswork.rules import run_rule_checks
-from brasswork.write import write_csv
+from brasswork.write import write_csv, write_jsonl
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -58,7 +59,13 @@ def main(argv: list[str] | None = None) -> int:
     rule_rows = run_rule_checks(current, areas_file)
     write_csv(args.output / "rule_checks.csv", RULE_CHECK_COLUMNS, rule_rows)
 
+    if not args.offline:  # the model drafter arrives in a later version
+        logging.getLogger(__name__).warning("model drafting is not built yet; drafting offline")
+    drafts = draft_applications(current, areas_file)
+    write_jsonl(args.output / "drafts.jsonl", drafts)
+
     lines_read = len(applications) + len(rejections)
     print(f"{lines_read} lines read · {len(rejections)} rejected · "
-          f"{len(superseded)} superseded · {len(current)} current · {len(rule_rows)} rule checks")
+          f"{len(superseded)} superseded · {len(current)} current · {len(rule_rows)} rule checks · "
+          f"{len(drafts)} drafts")
     return 0
