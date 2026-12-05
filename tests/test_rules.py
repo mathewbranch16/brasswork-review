@@ -1,4 +1,4 @@
-"""Tests for brasswork/rules.py: area_open, age, induction and the row runner (rules-spec section 4).
+"""Tests for brasswork/rules.py: area_open, age, induction, availability and the row runner (rules-spec section 4).
 
 Input:  small hand-made values, and CMT's data/applications.jsonl with data/areas.json
 Output: pytest results
@@ -11,7 +11,7 @@ import pytest
 from brasswork.dedup import remove_superseded
 from brasswork.load import Application, load_applications, load_areas
 from brasswork.rules import (
-    age_on, check_age, check_area_open, check_induction, induction_anniversary,
+    age_on, check_age, check_area_open, check_availability, check_induction, induction_anniversary,
     read_stated_age, run_rule_checks,
 )
 
@@ -155,7 +155,7 @@ def test_open_areas_get_every_check_and_closed_or_unknown_get_one_row() -> None:
     rows = run_rule_checks([make_application("APP-1", ["LASER", "WOOD", "ROBOTICS", "WOOD"])], areas_file)
     assert [(row["area_id"], row["check"]) for row in rows] == [
         ("LASER", "area_open"),
-        ("WOOD", "area_open"), ("WOOD", "age"), ("WOOD", "induction"),
+        ("WOOD", "area_open"), ("WOOD", "age"), ("WOOD", "induction"), ("WOOD", "availability"),
         ("ROBOTICS", "area_open"),   # the repeated WOOD is checked only once
     ]
 
@@ -163,7 +163,7 @@ def test_open_areas_get_every_check_and_closed_or_unknown_get_one_row() -> None:
 def test_rows_are_sorted_by_application_id() -> None:
     areas_file = load_areas(ROOT / "data" / "areas.json")
     rows = run_rule_checks([make_application("APP-2", ["ELEC"]), make_application("APP-1", ["ELEC"])], areas_file)
-    assert [row["application_id"] for row in rows] == ["APP-1"] * 3 + ["APP-2"] * 3
+    assert [row["application_id"] for row in rows] == ["APP-1"] * 4 + ["APP-2"] * 4
 
 
 # ---------- golden cases: CMT's real data (rules-spec section 4) ----------
@@ -191,6 +191,16 @@ def cmt_rows() -> dict[tuple[int, str, str], tuple[str, str]]:
     (66, "ELEC", "induction", "pass"),       # 2025-12-10, valid until 2026-12-09
     (24, "WOOD", "induction", "pass"),       # done after submitting, before as_of
     (65, "ELEC", "induction", "pass"),
+    (3, "PRINT3D", "availability", "pass"),     # London Sat 05:00 is Sat 10:30 IST
+    (110, "PRINT3D", "availability", "fail"),   # Dubai Thu 18:30 is Thu 20:00 IST, after the slot ends
+    (187, "ELEC", "availability", "fail"),      # London Sun 20:00 is MON 01:30 IST
+    (169, "TEXT", "availability", "pass"),      # crosses midnight
+    (5, "PRINT3D", "availability", "pass"),     # overlap exactly 60
+    (147, "ELEC", "availability", "pass"),      # exactly 60 after converting
+    (147, "METAL", "availability", "pass"),
+    (44, "ELEC", "availability", "unclear"),    # time zone null
+    (80, "TEXT", "availability", "unclear"),    # no windows, only notes
+    (81, "ELEC", "availability", "pass"),       # the same window listed twice
 ])
 def test_golden_rule_results(cmt_rows: dict, line: int, area_id: str, check: str, expected_result: str) -> None:
     assert cmt_rows[(line, area_id, check)][0] == expected_result
@@ -200,3 +210,65 @@ def test_golden_closed_and_unknown_areas_get_only_their_area_open_row(cmt_rows: 
     assert (124, "LASER", "age") not in cmt_rows
     assert (34, "ROBOTICS", "age") not in cmt_rows
     assert cmt_rows[(34, "ROBOTICS", "area_open")] == ("fail", "unknown area")
+
+
+# ---------- availability ----------
+
+TEXT = {"status": "open", "open_slots": [["Wed", "18:00", "21:00"], ["Sun", "10:00", "13:00"]]}
+
+
+def availability(timezone: object = "Asia/Kolkata", windows: object = None, notes: str = "") -> dict:
+    """An availability object as it appears in applications.jsonl."""
+    return {"timezone": timezone, "windows": windows, "notes": notes}
+
+
+def window(day: str, start: str, end: str) -> dict:
+    """One availability window."""
+    return {"day": day, "from": start, "to": end}
+
+
+@pytest.mark.parametrize("windows, expected_result", [
+    ([window("Wed", "19:00", "20:00")], "pass"),   # exactly 60 inside the slot
+    ([window("Wed", "20:00", "22:00")], "pass"),   # exactly 60 at the slot's end
+    ([window("Wed", "20:01", "22:00")], "fail"),   # 59 minutes
+    ([window("Mon", "18:00", "21:00")], "fail"),   # right time, wrong day
+    ([window("Mon", "18:00", "21:00"), window("Sun", "09:00", "11:00")], "pass"),  # any window counts
+])
+def test_availability_needs_at_least_60_minutes_of_overlap(windows: list, expected_result: str) -> None:
+    result, _ = check_availability(availability(windows=windows), TEXT, "Asia/Kolkata", AS_OF)
+    assert result == expected_result
+
+
+@pytest.mark.parametrize("given, expected_detail_start", [
+    (availability(timezone=None, windows=[window("Wed", "18:00", "21:00")]), "time zone missing"),
+    (availability(timezone="", windows=[window("Wed", "18:00", "21:00")]), "time zone missing"),
+    (availability(timezone="Mars/Base", windows=[window("Wed", "18:00", "21:00")]), "unknown time zone"),
+    (availability(windows=[]), "no windows given"),
+    (availability(windows=None, notes="weekday evenings"), "no windows given; notes: 'weekday evenings'"),
+    (availability(windows=[window("Wed", "6pm", "9pm")]), "unreadable time"),
+    (None, "no availability given"),
+])
+def test_availability_is_unclear_when_it_cannot_be_judged(given: object, expected_detail_start: str) -> None:
+    result, detail = check_availability(given, TEXT, "Asia/Kolkata", AS_OF)
+    assert result == "unclear"
+    assert detail.startswith(expected_detail_start)
+
+
+def test_a_good_window_still_passes_next_to_an_unreadable_one() -> None:
+    windows = [window("Funday", "10:00", "12:00"), window("Wed", "18:00", "21:00")]
+    assert check_availability(availability(windows=windows), TEXT, "Asia/Kolkata", AS_OF)[0] == "pass"
+
+
+def test_availability_detail_shows_the_window_on_the_slot_clock() -> None:
+    given = availability(timezone="Europe/London", windows=[window("Sun", "20:00", "23:00")])
+    elec = {"status": "open", "open_slots": [["Mon", "17:00", "20:00"], ["Sun", "11:00", "15:00"]]}
+    assert check_availability(given, elec, "Asia/Kolkata", AS_OF) == (
+        "fail", "best overlap 0 min, needs 60; windows in Asia/Kolkata: Mon 01:30-04:30")
+
+
+def test_golden_rule_checks_has_962_rows_with_11_passing_by_exactly_60(cmt_rows: dict) -> None:
+    """rules-spec section 4: 962 rows. Writing > 60 instead of >= 60 would fail these 11."""
+    assert len(cmt_rows) == 962
+    exactly_60 = [key for key, (result, detail) in cmt_rows.items()
+                  if key[2] == "availability" and detail.startswith("overlap 60 min")]
+    assert len(exactly_60) == 11
