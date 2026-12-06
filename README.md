@@ -69,6 +69,15 @@ If the model fails for one application (a bad reply twice, a timeout, the API do
 gets an offline draft marked `"drafted_by": "offline_fallback"` and `needs_review: true`; the run continues.
 When the provider answers 429 (too many requests), the drafter waits 15, 30 and then 60 seconds before giving up on that application.
 
+## Measure the drafter
+```bash
+python -m brasswork.eval --input data --output output             # offline + model (prompt v1 and v2, 3 runs each)
+python -m brasswork.eval --input data --output output --offline   # offline drafter only, no network
+```
+Writes `output/eval.md`: tag precision/recall/F1 per tag, the needs_review confusion matrix, the cases that go
+wrong, how often the answer changes between runs, and seconds per draft (mean and p95). Every number comes from
+the script. Options: `--runs N` (default 3), `--prompts v1 v2`.
+
 ## Run the tests
 ```bash
 python -m pytest
