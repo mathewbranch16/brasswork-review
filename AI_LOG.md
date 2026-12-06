@@ -25,3 +25,10 @@ _Entries are added as they happen. Each one says what the AI gave me, what was w
 - **What was wrong:** with only 5 words, "me" counts as an English word (1 in 5 = 20%, above the 15% limit), so the function really returns `False`.
 - **How I noticed:** a failing test: `python -m doctest` reported the example failed.
 - **What I changed:** the example now uses the full S30 text, and `pyproject.toml` runs every docstring example as part of `pytest` (`--doctest-modules`) so examples can't silently go wrong again.
+
+### 4. Fake API errors built the way an older openai library wanted
+- **What the AI gave me:** test cases that created `openai.APIConnectionError(request=None)` to pretend the API was down.
+- **What was wrong:** the installed openai 3.63 reads `request.headers` when it builds the error, so `None` crashed before any test ran. Its first fix tried `import httpx`, but this openai version uses a library called `httpx2`, and `httpx` isn't installed.
+- **How I noticed:** failing tests: pytest stopped at collection with `AttributeError: 'NoneType' object has no attribute 'headers'`, then `ModuleNotFoundError: No module named 'httpx'`.
+- **What I changed:** read the library's `_exceptions.py` to see what it needs, and pass a tiny stand-in object with empty `headers`, so the tests don't depend on the HTTP library at all.
+
