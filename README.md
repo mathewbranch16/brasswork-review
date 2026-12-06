@@ -46,7 +46,26 @@ and writes four files to the output folder:
 | `rule_checks.csv` | `area_open`, `age`, `induction`, `availability` for every requested area: `pass`, `fail` or `unclear` |
 | `drafts.jsonl` | One draft note per current application, for a person to read |
 
-`--offline` makes no network calls and needs no key. _TODO: model mode and the three environment variables._
+`--offline` makes no network calls and needs no key.
+
+### With a model
+The drafter talks to any OpenAI-compatible chat completions endpoint. Set three environment variables,
+either in your shell or in a `.env` file in the project folder (copy `.env.example`; `.env` is git-ignored):
+
+| Variable | Example |
+|---|---|
+| `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `LLM_MODEL` | the model name your provider uses |
+| `LLM_API_KEY` | your key (can be empty for a local model such as Ollama) |
+| `LLM_TIMEOUT` | optional, seconds per request (default 60) |
+
+Then run without `--offline`:
+```bash
+python -m brasswork --input data --output output
+```
+Variables already set in your shell take priority over `.env`.
+If the model fails for one application (a bad reply twice, a timeout, the API down), that application
+gets an offline draft marked `"drafted_by": "offline_fallback"` and `needs_review: true`; the run continues.
 
 ## Run the tests
 ```bash

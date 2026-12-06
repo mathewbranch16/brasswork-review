@@ -4,6 +4,9 @@ All notable changes to this project are written here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Model drafter (`draft_llm.py`): any OpenAI-compatible endpoint set by `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (optional `LLM_TIMEOUT`). Prompt v1 and v2 in `brasswork/prompts/`. One repair retry for an unusable reply; if the model still fails, that application gets an offline draft marked `offline_fallback` and `needs_review`.
+- The model only receives `experience`, `project_idea` (each cut to 1,500 characters) and the requested areas.
 
 ## [0.1.0] - 2026-12-05
 The pipeline works end to end in offline mode.
