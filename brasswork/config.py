@@ -52,3 +52,19 @@ REASON_TOO_LONG = "The text is longer than {limit} characters; read the original
 REASON_INJECTION = "The text contains instructions aimed at the reviewer or the system."
 REASON_FALLBACK = "The model could not produce a usable draft; this is an offline fallback."
 REASON_NO_EVIDENCE = "No evidence quote could be found word for word in the original text."
+
+# ---------- the model (prompt-library A0, A3) ----------
+PROMPT_VERSION = "v1"            # which brasswork/prompts/draft_<version>.txt to use
+LLM_TEMPERATURE = 0              # most likely word each time: runs repeat as closely as possible
+LLM_MAX_TOKENS = 700             # enough for our JSON; also stops runaway replies
+LLM_TIMEOUT_SECONDS = 60         # default; the LLM_TIMEOUT environment variable overrides it
+LLM_MAX_RETRIES = 3              # the openai client waits and retries on rate limits (429) and network errors
+TRUNCATION_MARK = "…[truncated]"
+
+# The keys a model reply must have, and the type each must be.
+REPLY_KEYS = {"tags": list, "summary": str, "suggested_areas": list, "evidence": list,
+              "questions_for_staff": list, "needs_review": bool, "review_reasons": list}
+
+# Sent once when a reply can't be used (prompt-library A3).
+REPAIR_MESSAGE = ("Your previous reply could not be used: {error}. Reply again with only the JSON "
+                  "object described in the instructions, with exactly the keys listed there.")
