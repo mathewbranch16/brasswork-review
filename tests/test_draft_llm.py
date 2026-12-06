@@ -40,6 +40,12 @@ TEXTS = {"experience": "I did carpentry in school and want to get back to it.",
 FAKE_REQUEST = SimpleNamespace(headers={})
 
 
+def rate_limit_error() -> openai.RateLimitError:
+    """A 429 error like the provider sends when there are too many requests per minute."""
+    response = SimpleNamespace(request=FAKE_REQUEST, status_code=429, headers={}, history=[], next_request=None)
+    return openai.RateLimitError("Error code: 429", response=response, body=None)
+
+
 class FakeClient:
     """Stands in for openai.OpenAI. Hands out the given replies in order and records every request."""
 
@@ -199,6 +205,33 @@ def test_a_failing_model_falls_back_to_the_offline_drafter(failure: list) -> Non
     assert drafted_by == "offline_fallback"
     assert raw["tags"] == ["woodworking"]  # the keyword drafter's answer
     assert seconds >= 0
+
+
+def test_a_rate_limit_is_waited_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits = []
+    monkeypatch.setattr(draft_llm.time, "sleep", waits.append)  # record the waits instead of sleeping
+    client = FakeClient([rate_limit_error(), rate_limit_error(), GOOD_REPLY])
+    assert draft_with_model(client, "m", "system", "user")["tags"] == ["woodworking"]
+    assert waits == [15, 30]
+
+
+def test_a_rate_limit_that_never_clears_falls_back_after_three_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits = []
+    monkeypatch.setattr(draft_llm.time, "sleep", waits.append)
+    client = FakeClient([rate_limit_error()] * 4)
+    _, drafted_by, _ = draft_one(client, SETTINGS, "system", TEXTS, ["WOOD"], AREAS)
+    assert drafted_by == "offline_fallback"
+    assert waits == [15, 30, 60]
+
+
+def test_min_interval_is_read_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "http://x")
+    monkeypatch.setenv("LLM_MODEL", "m")
+    monkeypatch.setenv("LLM_MIN_INTERVAL", "4")
+    assert read_settings().min_interval == 4.0
+    monkeypatch.setenv("LLM_MIN_INTERVAL", "four")
+    with pytest.raises(ValueError, match="LLM_MIN_INTERVAL"):
+        read_settings()
 
 
 # ---------- the whole run with a fake model ----------

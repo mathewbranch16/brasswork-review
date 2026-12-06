@@ -20,8 +20,8 @@ from pathlib import Path
 import openai
 
 from brasswork.config import (
-    LLM_MAX_RETRIES, LLM_MAX_TOKENS, LLM_TEMPERATURE, LLM_TIMEOUT_SECONDS, MAX_FIELD_CHARS,
-    REPAIR_MESSAGE, REPLY_KEYS, TRUNCATION_MARK,
+    LLM_MAX_RETRIES, LLM_MAX_TOKENS, LLM_MIN_INTERVAL_SECONDS, LLM_TEMPERATURE, LLM_TIMEOUT_SECONDS,
+    MAX_FIELD_CHARS, RATE_LIMIT_WAITS_SECONDS, REPAIR_MESSAGE, REPLY_KEYS, TRUNCATION_MARK,
 )
 from brasswork.draft_offline import draft_offline
 from brasswork.load import Application, AreasFile
@@ -39,10 +39,19 @@ class ModelSettings:
     model: str
     api_key: str
     timeout: float
+    min_interval: float = 0  # seconds to pause between applications
+
+
+def read_number(name: str, default: float) -> float:
+    """A number from an environment variable, or default if it's not set. Raises ValueError if unreadable."""
+    try:
+        return float(os.environ.get(name) or default)
+    except ValueError:
+        raise ValueError(f"{name} must be a number of seconds") from None
 
 
 def read_settings() -> ModelSettings:
-    """Read LLM_BASE_URL, LLM_MODEL, LLM_API_KEY and LLM_TIMEOUT. Raises ValueError if one is missing.
+    """Read LLM_BASE_URL, LLM_MODEL, LLM_API_KEY, LLM_TIMEOUT and LLM_MIN_INTERVAL. Raises ValueError if one is wrong.
 
     LLM_API_KEY may be empty for a local model (e.g. Ollama), which needs no key.
     """
@@ -50,12 +59,10 @@ def read_settings() -> ModelSettings:
     model = os.environ.get("LLM_MODEL", "").strip()
     if not base_url or not model:
         raise ValueError("LLM_BASE_URL and LLM_MODEL must be set (see .env.example), or use --offline")
-    try:
-        timeout = float(os.environ.get("LLM_TIMEOUT") or LLM_TIMEOUT_SECONDS)
-    except ValueError:
-        raise ValueError("LLM_TIMEOUT must be a number of seconds") from None
     api_key = os.environ.get("LLM_API_KEY", "").strip()
-    return ModelSettings(base_url=base_url, model=model, api_key=api_key, timeout=timeout)
+    return ModelSettings(base_url=base_url, model=model, api_key=api_key,
+                         timeout=read_number("LLM_TIMEOUT", LLM_TIMEOUT_SECONDS),
+                         min_interval=read_number("LLM_MIN_INTERVAL", LLM_MIN_INTERVAL_SECONDS))
 
 
 def make_client(settings: ModelSettings) -> openai.OpenAI:
@@ -132,11 +139,22 @@ def parse_reply(reply: str | None) -> dict:
 
 
 def ask_model(client: openai.OpenAI, model: str, messages: list[dict]) -> str | None:
-    """Send one chat completions request and return the reply text."""
-    response = client.chat.completions.create(
-        model=model, messages=messages, temperature=LLM_TEMPERATURE, max_tokens=LLM_MAX_TOKENS,
-    )
-    return response.choices[0].message.content
+    """Send one chat completions request and return the reply text.
+
+    On a 429 (too many requests) wait 15, then 30, then 60 seconds and try again;
+    after that the RateLimitError is raised and this application falls back to offline.
+    """
+    for wait in (*RATE_LIMIT_WAITS_SECONDS, None):  # None marks the last try
+        try:
+            response = client.chat.completions.create(
+                model=model, messages=messages, temperature=LLM_TEMPERATURE, max_tokens=LLM_MAX_TOKENS,
+            )
+            return response.choices[0].message.content
+        except openai.RateLimitError:
+            if wait is None:
+                raise
+            logger.warning("rate limited by the provider; waiting %d seconds", wait)
+            time.sleep(wait)
 
 
 def draft_with_model(client: openai.OpenAI, model: str, system_prompt: str, user_message: str) -> dict:
@@ -182,6 +200,7 @@ def draft_applications(applications: list[Application], areas_file: AreasFile, s
         texts = read_free_text(application.data)
         requested = list(dict.fromkeys(application.data["requested_areas"]))
         raw, drafted_by, _ = draft_one(client, settings, system_prompt, texts, requested, areas_file)
+        time.sleep(settings.min_interval)  # optional pause to stay under a free tier's per-minute limit
         model_name = settings.model if drafted_by == "llm" else ""
         drafts.append(verify_draft(raw, application.data["application_id"], texts, set(areas_file.areas),
                                    drafted_by=drafted_by, model=model_name))
