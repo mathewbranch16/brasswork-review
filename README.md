@@ -58,6 +58,7 @@ either in your shell or in a `.env` file in the project folder (copy `.env.examp
 | `LLM_MODEL` | the model name your provider uses |
 | `LLM_API_KEY` | your key (can be empty for a local model such as Ollama) |
 | `LLM_TIMEOUT` | optional, seconds per request (default 60) |
+| `LLM_MIN_INTERVAL` | optional, seconds to pause between applications, to stay under a free tier's per-minute limit (default 0) |
 
 Then run without `--offline`:
 ```bash
@@ -66,6 +67,7 @@ python -m brasswork --input data --output output
 Variables already set in your shell take priority over `.env`.
 If the model fails for one application (a bad reply twice, a timeout, the API down), that application
 gets an offline draft marked `"drafted_by": "offline_fallback"` and `needs_review: true`; the run continues.
+When the provider answers 429 (too many requests), the drafter waits 15, 30 and then 60 seconds before giving up on that application.
 
 ## Run the tests
 ```bash

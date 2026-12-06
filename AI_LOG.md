@@ -32,3 +32,9 @@ _Entries are added as they happen. Each one says what the AI gave me, what was w
 - **How I noticed:** failing tests: pytest stopped at collection with `AttributeError: 'NoneType' object has no attribute 'headers'`, then `ModuleNotFoundError: No module named 'httpx'`.
 - **What I changed:** read the library's `_exceptions.py` to see what it needs, and pass a tiny stand-in object with empty `headers`, so the tests don't depend on the HTTP library at all.
 
+### 5. The model drafter gave up too quickly on free-tier rate limits
+- **What the AI gave me:** a drafter that relied on the openai library's built-in retries (3 quick retries with short back-off) for HTTP 429 "too many requests".
+- **What was wrong:** Gemini's free tier limits requests per *minute*. The quick retries were over within seconds, so the application fell back to the offline drafter even though waiting half a minute would have worked.
+- **How I noticed:** running the pipeline on the real data with the model: the summary said `205 drafts (122 llm, 83 offline_fallback)` and the log showed `Error code: 429` for every fallback. A test call a few minutes later worked, which showed the limit was per minute, not per day.
+- **What I changed:** on a 429 the drafter now waits 15, 30 and then 60 seconds before giving up, and `LLM_MIN_INTERVAL` can space out requests. Two tests use a fake 429 to check the waits and the final fallback.
+
