@@ -58,7 +58,11 @@ PROMPT_VERSION = "v1"            # which brasswork/prompts/draft_<version>.txt t
 LLM_TEMPERATURE = 0              # most likely word each time: runs repeat as closely as possible
 LLM_MAX_TOKENS = 700             # enough for our JSON; also stops runaway replies
 LLM_TIMEOUT_SECONDS = 60         # default; the LLM_TIMEOUT environment variable overrides it
-LLM_MAX_RETRIES = 3              # the openai client waits and retries on rate limits (429) and network errors
+LLM_MAX_RETRIES = 3              # the openai client's own quick retries on network errors and 429s
+# Free tiers limit requests per MINUTE, which the client's quick retries can't wait out.
+# After a 429 we wait this long before each extra try, then give up on that application.
+RATE_LIMIT_WAITS_SECONDS = (15, 30, 60)
+LLM_MIN_INTERVAL_SECONDS = 0     # default pause between applications; LLM_MIN_INTERVAL overrides it
 TRUNCATION_MARK = "…[truncated]"
 
 # The keys a model reply must have, and the type each must be.
