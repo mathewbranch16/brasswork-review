@@ -2,7 +2,7 @@
 
 ## AI tools used
 - Claude Code (Claude Opus 5.5): planning, writing code in small steps, tests, reviewing changes.
-- _TODO: the LLM provider and model used for drafting inside the product._
+- Google `gemini-3.5-flash-lite` (AI Studio free tier): the model inside the product that drafts reviewer notes. It is not a coding assistant; it is listed here because it is an AI tool the project uses.
 
 ## Where the AI was wrong or I changed its output
 

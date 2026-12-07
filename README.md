@@ -5,8 +5,6 @@ A tool that helps Brasswork Makerspace staff review applications. **The model dr
 1. A command-line pipeline reads `applications.jsonl`, rejects unusable lines, handles repeat applicants, checks every requested area against the rules in `areas.json`, and drafts a note for each application.
 2. A small local web app where staff read the draft and record their own decision.
 
-> Work in progress. Sections marked _TODO_ are filled in as features land.
-
 ## Requirements
 - Python **3.12**
 - Git
@@ -101,7 +99,15 @@ By default it reads `data/` and `output/`. To use other folders, run `python -m 
 Decisions are stored in `<output folder>/decisions.db` (SQLite, git-ignored). Delete that file to start again with no decisions.
 
 ## Model used
-_TODO_
+- **Model:** `gemini-3.5-flash-lite`, a hosted model from Google AI Studio (free tier), called through its OpenAI-compatible endpoint:
+  ```
+  LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+  LLM_MODEL=gemini-3.5-flash-lite
+  ```
+- **Settings:** temperature 0, at most 700 output tokens, prompt `brasswork/prompts/draft_v1.txt`.
+- **Output:** the files in `output/` come from a run with this model: all 205 drafts have `"drafted_by": "llm"`.
+- **Measured:** see `output/eval.md` for how its tags and needs_review flags compare with the staff labels and with the offline drafter, and for how long a draft takes.
+- No local model was used, so the bonus section on local models does not apply.
 
 ## Project files
 - `data/`: the files CMT sent, unchanged
