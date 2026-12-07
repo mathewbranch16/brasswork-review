@@ -136,5 +136,5 @@ def test_a_row_with_fallbacks_gets_a_warning_and_a_clean_row_does_not() -> None:
     hit = {"runs": [[draft("S1", []), draft("S2", [])]], "fallbacks": 2}
     warnings = fallback_warnings({"offline (keywords)": clean, "model, prompt v2": hit})
     assert len(warnings) == 2  # one warning, then a blank line
-    assert "model, prompt v2" in warnings[0] and "2 of 2 drafts" in warnings[0]
+    assert "model, prompt v2" in warnings[0] and "2 of 2 drafts" in warnings[0] and "partly" in warnings[0]
     assert fallback_warnings({"offline (keywords)": clean}) == []

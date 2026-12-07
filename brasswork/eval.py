@@ -190,14 +190,15 @@ def fallback_warnings(results: dict[str, dict]) -> list[str]:
     """A warning line for every model configuration where some drafts came from the offline fallback.
 
     Those drafts measure the offline drafter, not the model (and are always needs_review),
-    so the row's numbers can't be read as the model's. Usually the provider's free-tier limit was hit.
+    so the more fallbacks a row has, the less it says about the model. Causes: rate limits, server errors.
     """
     lines = []
     for name, result in results.items():
         total = sum(len(run) for run in result["runs"])
         if result["fallbacks"]:
-            lines.append(f"- **Warning: {name}**: {result['fallbacks']} of {total} drafts were offline "
-                         "fallbacks, so this row does not measure the model. Rerun when the provider's limit has reset.")
+            lines.append(f"- **Warning: {name}**: {result['fallbacks']} of {total} drafts were offline fallbacks "
+                         "(the model failed, e.g. a rate limit or a server error). Those drafts come from the offline "
+                         "drafter and always need review, so this row only partly measures the model.")
     return lines + [""] if lines else []
 
 

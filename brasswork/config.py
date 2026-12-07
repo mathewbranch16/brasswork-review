@@ -54,7 +54,7 @@ REASON_FALLBACK = "The model could not produce a usable draft; this is an offlin
 REASON_NO_EVIDENCE = "No evidence quote could be found word for word in the original text."
 
 # ---------- the model (prompt-library A0, A3) ----------
-PROMPT_VERSION = "v1"            # which brasswork/prompts/draft_<version>.txt to use
+PROMPT_VERSION = "v2"            # which brasswork/prompts/draft_<version>.txt to use; v2 scored higher in eval.md
 LLM_TEMPERATURE = 0              # most likely word each time: runs repeat as closely as possible
 LLM_MAX_TOKENS = 700             # enough for our JSON; also stops runaway replies
 LLM_TIMEOUT_SECONDS = 60         # default; the LLM_TIMEOUT environment variable overrides it
