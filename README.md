@@ -84,7 +84,21 @@ python -m pytest
 ```
 
 ## Review app
-_TODO_
+Run the pipeline first (offline or with a model), then start the app with one command:
+
+```bash
+python -m app
+```
+
+Open http://127.0.0.1:5050 in your browser. Stop it with Ctrl+C.
+By default it reads `data/` and `output/`. To use other folders, run `python -m app --input <data folder> --output <output folder>`, and add `--port 8080` if 5050 is taken.
+
+- **List:** every current application, filtered by id or name, area, worst rule result (induction not counted), whether the draft says a person should read it, and decision.
+- **One application:** what was submitted, the rule checks, and the model's draft in a box labelled **DRAFT · NOT A DECISION**.
+- **Decision:** book an induction, ask for more information, or decline (a reason is required). Each save adds a new row; earlier decisions stay in the history on the same page.
+- **Export:** the "Export decisions.csv" link downloads every decision ever recorded, oldest first.
+
+Decisions are stored in `<output folder>/decisions.db` (SQLite, git-ignored). Delete that file to start again with no decisions.
 
 ## Model used
 _TODO_
