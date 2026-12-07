@@ -1,0 +1,54 @@
+{#- The list of current applications, with filters sent as URL parameters (a GET form). -#}
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <form class="filters" method="get">
+    <label>Search id or name <input name="search" value="{{ filters.search }}"></label>
+    <label>Area
+      <select name="area"><option value="">any</option>
+        {% for area_id, name in area_names.items() %}
+        <option value="{{ area_id }}" {% if filters.area == area_id %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Rule checks (not induction)
+      <select name="rules"><option value="">any</option>
+        {% for value in ("fail", "unclear", "pass") %}
+        <option value="{{ value }}" {% if filters.rules == value %}selected{% endif %}>worst result: {{ value }}</option>
+        {% endfor %}
+      </select></label>
+    <label>Draft says a person should read it
+      <select name="review"><option value="">any</option>
+        <option value="yes" {% if filters.review == "yes" %}selected{% endif %}>yes</option>
+        <option value="no" {% if filters.review == "no" %}selected{% endif %}>no</option>
+      </select></label>
+    <label>Decision
+      <select name="decision"><option value="">any</option>
+        <option value="none" {% if filters.decision == "none" %}selected{% endif %}>no decision yet</option>
+        {% for value, label in decision_labels.items() %}
+        <option value="{{ value }}" {% if filters.decision == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select></label>
+    <button type="submit">Filter</button>
+    <a href="{{ url_for('application_list') }}">Clear</a>
+  </form>
+</section>
+<section>
+  <p>Showing {{ rows|length }} of {{ total }} current applications.
+     <span class="muted">Rejected lines and older submissions are not listed: see rejected.csv and superseded.csv.</span></p>
+  <table>
+    <tr><th>Application</th><th>Name</th><th>Areas</th><th>Rule checks: worst result<br><span class="muted">(induction not counted)</span></th><th>Draft: read original?</th><th>Decision</th></tr>
+    {% for row in rows %}
+    <tr>
+      <td><a href="{{ url_for('application_detail', application_id=row.application_id) }}">{{ row.application_id }}</a></td>
+      <td>{{ row.name }}</td>
+      <td>{{ row.areas|join(", ") }}</td>
+      <td class="{{ row.rules }}">{{ row.rules }}</td>
+      <td>{% if row.needs_review is none %}no draft{% elif row.needs_review %}yes{% else %}no{% endif %}</td>
+      <td>{{ decision_labels.get(row.decision, "—") }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6">No application matches these filters.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}
