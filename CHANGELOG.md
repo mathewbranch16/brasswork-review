@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 ### Changed
+- `output/` now holds a run with `gemini-3.5-flash-lite` and prompt v2 (205 of 205 drafts from the model), plus `eval.md`.
 - The pipeline now uses prompt v2: in the eval it matched the staff tags better and changed less between runs than v1.
 
 ### Fixed
