@@ -104,7 +104,7 @@ Decisions are stored in `<output folder>/decisions.db` (SQLite, git-ignored). De
   LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
   LLM_MODEL=gemini-3.5-flash-lite
   ```
-- **Settings:** temperature 0, at most 700 output tokens, prompt `brasswork/prompts/draft_v1.txt`.
+- **Settings:** temperature 0, at most 700 output tokens, prompt `brasswork/prompts/draft_v2.txt` (v1 plus two invented examples), chosen because it scored higher than v1 in `output/eval.md`.
 - **Output:** the files in `output/` come from a run with this model: all 205 drafts have `"drafted_by": "llm"`.
 - **Measured:** see `output/eval.md` for how its tags and needs_review flags compare with the staff labels and with the offline drafter, and for how long a draft takes.
 - No local model was used, so the bonus section on local models does not apply.
