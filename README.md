@@ -98,6 +98,9 @@ By default it reads `data/` and `output/`. To use other folders, run `python -m 
 
 Decisions are stored in `<output folder>/decisions.db` (SQLite, git-ignored). Delete that file to start again with no decisions.
 
+## Screen recording
+[`docs/demo.mov`](docs/demo.mov) (2 min 49 s): the review app in use. It shows the list and filters, one application with its rule checks and the DRAFT, a decline refused without a reason and then saved with one, applicant HTML shown as plain text, the decision history, and the `decisions.csv` export.
+
 ## Model used
 - **Model:** `gemini-3.5-flash-lite`, a hosted model from Google AI Studio (free tier), called through its OpenAI-compatible endpoint:
   ```

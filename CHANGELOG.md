@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Free-tier rate limits: after a 429 the model drafter now waits 15, 30 and 60 seconds before falling back, and `LLM_MIN_INTERVAL` can space out requests. A first full run had 83 of 205 drafts fall back because of 429s.
 
 ### Added
+- Screen recording of the review app: `docs/demo.mov`, linked from the README.
 - `DESIGN.md`: how it works, what the model receives and why, what is left to a person, and what the tool does not handle. README says which model was used.
 - Review app (`python -m app`): list with filters, one application with its rule checks and a clearly labelled DRAFT, three staff decisions (decline needs a reason), an append-only history in SQLite, and the `decisions.csv` export.
 - Evaluation script `python -m brasswork.eval` writes `output/eval.md`: per-tag precision/recall/F1 (n/a where a tag has no labels), needs_review confusion matrix, wrong cases, consistency over repeated runs, latency mean and p95, offline vs model, prompt v1 vs v2.
