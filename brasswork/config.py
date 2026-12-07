@@ -72,3 +72,15 @@ REPLY_KEYS = {"tags": list, "summary": str, "suggested_areas": list, "evidence":
 # Sent once when a reply can't be used (prompt-library A3).
 REPAIR_MESSAGE = ("Your previous reply could not be used: {error}. Reply again with only the JSON "
                   "object described in the instructions, with exactly the keys listed there.")
+
+# ---------- review app ----------
+# The three decisions a staff member can record. Key = stored value, value = what the page shows.
+DECISION_LABELS = {
+    "book_induction": "Book an induction",
+    "more_information": "Ask for more information",
+    "decline": "Decline",
+}
+DECISION_COLUMNS = ["decision_id", "application_id", "decision", "reason", "reviewer", "decided_at"]
+DB_FILENAME = "decisions.db"     # kept in the output folder; *.db is git-ignored
+APP_HOST = "127.0.0.1"           # only this computer can open the app
+APP_PORT = 5050                  # 5000 is taken by AirPlay on many Macs
