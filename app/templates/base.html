@@ -1,0 +1,38 @@
+{#- The layout every page shares: title bar, links and styles. Pages fill in the "content" block. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Applications{% endblock %} · Brasswork review</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1d2733; background: #f6f7f9; }
+    header { background: #1f3a4d; color: white; padding: 12px 24px; display: flex; gap: 24px; align-items: baseline; }
+    header a { color: white; }
+    main { padding: 16px 24px; max-width: 1100px; }
+    section { background: white; border: 1px solid #d5dbe1; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px; }
+    h2 { margin-top: 0; font-size: 1.1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #e3e7eb; vertical-align: top; }
+    dl { margin: 0; } dt { font-weight: 600; margin-top: 6px; } dd { margin-left: 16px; }
+    ul { margin: 2px 0; padding-left: 20px; }
+    .scroll { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+              background: #f6f7f9; border: 1px solid #e3e7eb; padding: 6px; }
+    .pass { color: #1b6e3a; } .fail { color: #b42318; font-weight: 600; } .unclear { color: #a15c00; font-weight: 600; }
+    .draft { border: 3px dashed #a15c00; background: #fffaf0; }
+    .draft-label { background: #a15c00; color: white; font-weight: 700; padding: 4px 10px; display: inline-block; letter-spacing: .05em; }
+    .error { background: #fdecea; border: 1px solid #b42318; padding: 8px; }
+    .saved { background: #e8f5ec; border: 1px solid #1b6e3a; padding: 8px; }
+    .muted { color: #5b6773; font-size: .9rem; }
+    form.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    label { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Brasswork · application review</strong>
+    <a href="{{ url_for('application_list') }}">All applications</a>
+    <a href="{{ url_for('export_decisions') }}">Export decisions.csv</a>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

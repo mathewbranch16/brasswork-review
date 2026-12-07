@@ -1,0 +1,96 @@
+{#- One application: what was submitted, the rule results, the model's DRAFT, and the staff decision. -#}
+{% extends "base.html" %}
+
+{#- Shows any JSON value: objects as a list of fields, lists as bullets, everything else as text.
+    It calls itself for nested values, so any shape of application can be shown. -#}
+{% macro show(value) -%}
+  {%- if value is mapping -%}
+    <dl>{% for key, inner in value.items() %}<dt>{{ key }}</dt><dd>{{ show(inner) }}</dd>{% endfor %}</dl>
+  {%- elif value is string -%}
+    {{ value if value.strip() else "(empty)" }}
+  {%- elif value is iterable -%}
+    {% if value %}<ul>{% for inner in value %}<li>{{ show(inner) }}</li>{% endfor %}</ul>{% else %}(none){% endif %}
+  {%- elif value is none -%}
+    (none)
+  {%- else -%}
+    {{ value }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% block title %}{{ application_id }}{% endblock %}
+{% block content %}
+<h1>{{ application_id }} · {{ application.applicant.name }}</h1>
+<p class="muted">Line {{ line_number }} of applications.jsonl.
+  {% if replaced %}This submission replaced the earlier {{ replaced|join(", ") }} from the same person.{% endif %}</p>
+
+<section>
+  <h2>The application</h2>
+  <dl>
+  {% for field, value in application.items() if field != "application_id" %}
+    <dt>{{ field }}</dt>
+    <dd>
+      {% if field in long_text_fields %}<div class="scroll">{{ value if value is string else show(value) }}</div>
+      {% elif field == "requested_areas" %}{% for area_id in value %}{{ area_id }} ({{ area_names.get(area_id, "unknown area") }}){% if not loop.last %}, {% endif %}{% endfor %}
+      {% else %}{{ show(value) }}{% endif %}
+    </dd>
+  {% endfor %}
+  </dl>
+</section>
+
+<section>
+  <h2>Rule checks (done by code, not by the model)</h2>
+  {% if rule_rows %}
+  <table>
+    <tr><th>Area</th><th>Check</th><th>Result</th><th>Detail</th></tr>
+    {% for row in rule_rows %}
+    <tr><td>{{ row.area_id }}</td><td>{{ row.check }}</td><td class="{{ row.result }}">{{ row.result }}</td><td>{{ row.detail }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>No rule results for this application.</p>{% endif %}
+</section>
+
+<section class="draft">
+  <span class="draft-label">DRAFT · NOT A DECISION</span>
+  {% if draft %}
+  <p class="muted">Written by
+    {% if draft.drafted_by == "llm" %}a language model ({{ draft.model }}){% elif draft.drafted_by == "offline_fallback" %}the offline keyword drafter, because the model failed{% else %}the offline keyword drafter{% endif %}.
+    It can be wrong. Check it against the application above.</p>
+  {% if draft.needs_review %}
+  <p class="unclear">The drafter thinks a person should read the original text:</p>
+  <ul>{% for reason in draft.review_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+  {% endif %}
+  <dl>
+    <dt>Summary</dt><dd>{{ draft.summary or "(none)" }}</dd>
+    <dt>Tags</dt><dd>{{ draft.tags|join(", ") or "(none)" }}</dd>
+    <dt>Suggested areas</dt><dd>{% if draft.suggested_areas %}<ul>{% for item in draft.suggested_areas %}<li>{{ item.area_id }}: {{ item.reason }}</li>{% endfor %}</ul>{% else %}(none){% endif %}</dd>
+    <dt>Evidence (exact words from the application)</dt><dd>{% if draft.evidence %}<ul>{% for item in draft.evidence %}<li>{{ item.field }}: “{{ item.quote }}”</li>{% endfor %}</ul>{% else %}(none){% endif %}</dd>
+    <dt>Questions for staff</dt><dd>{% if draft.questions_for_staff %}<ul>{% for question in draft.questions_for_staff %}<li>{{ question }}</li>{% endfor %}</ul>{% else %}(none){% endif %}</dd>
+  </dl>
+  {% else %}<p>There is no draft for this application.</p>{% endif %}
+</section>
+
+<section>
+  <h2>Your decision</h2>
+  {% if saved %}<p class="saved">Decision saved.</p>{% endif %}
+  {% if errors %}<div class="error">{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  <form method="post" action="{{ url_for('record_decision', application_id=application_id) }}">
+    {% for value, label in decision_labels.items() %}
+    <label><input type="radio" name="decision" value="{{ value }}" {% if form.decision == value %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    <label>Reason (required to decline)<br><textarea name="reason" rows="3" cols="60">{{ form.reason }}</textarea></label>
+    <label>Your name <input name="reviewer" value="{{ form.reviewer }}"></label>
+    <p><button type="submit">Save decision</button>
+       <span class="muted">Saving adds a new entry. Earlier decisions stay in the history.</span></p>
+  </form>
+  <h2>History</h2>
+  {% if decisions %}
+  <table>
+    <tr><th>When (UTC)</th><th>Decision</th><th>Reason</th><th>By</th></tr>
+    {% for row in decisions %}
+    <tr><td>{{ row.decided_at }}{% if loop.first %} <strong>(current)</strong>{% endif %}</td>
+        <td>{{ decision_labels[row.decision] }}</td><td>{{ row.reason }}</td><td>{{ row.reviewer }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p>No decision yet.</p>{% endif %}
+</section>
+{% endblock %}
