@@ -186,6 +186,21 @@ def comparison_table(results: dict[str, dict]) -> list[str]:
     return lines
 
 
+def fallback_warnings(results: dict[str, dict]) -> list[str]:
+    """A warning line for every model configuration where some drafts came from the offline fallback.
+
+    Those drafts measure the offline drafter, not the model (and are always needs_review),
+    so the row's numbers can't be read as the model's. Usually the provider's free-tier limit was hit.
+    """
+    lines = []
+    for name, result in results.items():
+        total = sum(len(run) for run in result["runs"])
+        if result["fallbacks"]:
+            lines.append(f"- **Warning: {name}**: {result['fallbacks']} of {total} drafts were offline "
+                         "fallbacks, so this row does not measure the model. Rerun when the provider's limit has reset.")
+    return lines + [""] if lines else []
+
+
 def detail_section(name: str, samples: list[dict], result: dict) -> list[str]:
     """Per-tag table, needs_review matrix and wrong cases for the first run of one configuration."""
     first, scores, matrix = result["runs"][0], result["per_run"][0]["tags"], result["per_run"][0]["review"]
@@ -246,6 +261,7 @@ def render(samples: list[dict], results: dict[str, dict], model_name: str) -> st
              "", "- **Tag micro F1** pools every tag decision; **macro F1** averages the tags that can be scored.",
              "- **Same answer every run**: share of samples whose tags and needs_review were identical in every run.",
              "- **Fallbacks**: drafts where the model failed and the offline drafter stepped in.", ""]
+    lines += fallback_warnings(results)
     for name, result in results.items():
         lines += detail_section(name, samples, result)
     return "\n".join(lines + limits_section(samples))
@@ -285,6 +301,8 @@ def main(argv: list[str] | None = None) -> int:
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "eval.md").write_text(render(samples, results, model_name), encoding="utf-8")
     print(f"wrote {args.output / 'eval.md'}")
+    for warning in fallback_warnings(results)[:-1]:  # the last item is a blank line
+        print(warning.replace("**", ""), file=sys.stderr)
     return 0
 
 

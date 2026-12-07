@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 ### Fixed
+- `eval.md` now warns under the summary (and on screen) when a model row includes offline fallbacks, because that row then measures the offline drafter, not the model.
 - Free-tier rate limits: after a 429 the model drafter now waits 15, 30 and 60 seconds before falling back, and `LLM_MIN_INTERVAL` can space out requests. A first full run had 83 of 205 drafts fall back because of 429s.
 
 ### Added

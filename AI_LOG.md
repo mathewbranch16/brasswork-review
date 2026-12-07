@@ -38,3 +38,8 @@ _Entries are added as they happen. Each one says what the AI gave me, what was w
 - **How I noticed:** running the pipeline on the real data with the model: the summary said `205 drafts (122 llm, 83 offline_fallback)` and the log showed `Error code: 429` for every fallback. A test call a few minutes later worked, which showed the limit was per minute, not per day.
 - **What I changed:** on a 429 the drafter now waits 15, 30 and then 60 seconds before giving up, and `LLM_MIN_INTERVAL` can space out requests. Two tests use a fake 429 to check the waits and the final fallback.
 
+### 6. An eval report that hid that the model wasn't used
+- **What the AI gave me:** a plan to run the full model pipeline (205 requests) and then the full eval (180 requests) back to back on the free tier, and an `eval.md` that showed the fallback count only as one column.
+- **What was wrong:** the free tier's daily quota ran out partway through. 46 of 90 prompt-v1 drafts and all 90 prompt-v2 drafts were offline fallbacks. The v2 row then reported needs_review precision 0.13 (every fallback is forced to needs_review), which looks like a finding about the prompt but is really about the quota.
+- **How I noticed:** reading `eval.md` after the run: the Fallbacks column said 90, and v2's mean time per draft was about 120 seconds (the rate-limit waits).
+- **What I changed:** `eval.md` now puts a warning under the summary table for any model row with fallbacks, and prints it on screen too, with a test. The eval must be rerun on a day when the pipeline hasn't already used up the quota.
